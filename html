@@ -1,0 +1,778 @@
+```
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bekkinkol - Web App Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@4.0.0/marked.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            DEFAULT: '#5D5CDE',
+                            dark: '#4A49B5',
+                            light: '#7E7DE7'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .code-block {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .code-block pre {
+            overflow-x: auto;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .markdown-content pre {
+            background-color: #f3f4f6;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin: 1rem 0;
+            overflow-x: auto;
+        }
+        .dark .markdown-content pre {
+            background-color: #374151;
+        }
+        .markdown-content code {
+            font-family: monospace;
+        }
+        .markdown-content h1,
+        .markdown-content h2,
+        .markdown-content h3 {
+            font-weight: bold;
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .markdown-content h1 {
+            font-size: 1.5rem;
+        }
+        .markdown-content h2 {
+            font-size: 1.25rem;
+        }
+        .markdown-content h3 {
+            font-size: 1.125rem;
+        }
+        .markdown-content p {
+            margin-bottom: 1rem;
+        }
+        .markdown-content ul,
+        .markdown-content ol {
+            padding-left: 2rem;
+            margin-bottom: 1rem;
+        }
+        .markdown-content ul {
+            list-style-type: disc;
+        }
+        .markdown-content ol {
+            list-style-type: decimal;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .dark ::-webkit-scrollbar-track {
+            background: #2a2a2a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="antialiased bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200 transition-colors duration-200">
+    <!-- Dark mode detection -->
+    <script>
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+            if (event.matches) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        });
+    </script>
+
+    <!-- Header -->
+    <header class="bg-white dark:bg-gray-800 shadow-md">
+        <div class="container mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center">
+            <div class="flex items-center mb-4 md:mb-0">
+                <svg class="w-8 h-8 mr-2 text-primary-500" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path>
+                </svg>
+                <h1 class="text-xl font-bold text-primary">Bekkinkol</h1>
+            </div>
+            <div class="flex items-center space-x-2">
+                <span class="text-sm text-gray-600 dark:text-gray-400">Powered by Claude AI</span>
+                <button id="darkModeToggle" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+                    <svg id="darkModeIcon" class="w-5 h-5 hidden dark:block" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" fill-rule="evenodd" clip-rule="evenodd"></path>
+                    </svg>
+                    <svg id="lightModeIcon" class="w-5 h-5 block dark:hidden" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-6">
+        <!-- Tabs Navigation -->
+        <div class="border-b border-gray-200 dark:border-gray-700 mb-6">
+            <ul class="flex flex-wrap -mb-px text-base font-medium">
+                <li class="mr-2" role="presentation">
+                    <button id="tab-generate" class="tab-button inline-block p-3 rounded-t-lg border-b-2 border-primary text-primary" aria-selected="true" type="button">
+                        <svg class="w-5 h-5 mr-1 inline-block" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M11 17a1 1 0 001.447.894l4-2A1 1 0 0017 15V9.236a1 1 0 00-1.447-.894l-4 2a1 1 0 00-.553.894V17zM15.211 6.276a1 1 0 000-1.788l-4.764-2.382a1 1 0 00-.894 0L4.789 4.488a1 1 0 000 1.788l4.764 2.382a1 1 0 00.894 0l4.764-2.382zM4.447 8.342A1 1 0 003 9.236V15a1 1 0 00.553.894l4 2A1 1 0 009 17v-5.764a1 1 0 00-.553-.894l-4-2z"></path>
+                        </svg>
+                        Generate
+                    </button>
+                </li>
+                <li class="mr-2" role="presentation">
+                    <button id="tab-edit" class="tab-button inline-block p-3 rounded-t-lg border-b-2 border-transparent hover:border-gray-300 dark:hover:border-gray-600" aria-selected="false" type="button">
+                        <svg class="w-5 h-5 mr-1 inline-block" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"></path>
+                        </svg>
+                        Edit
+                    </button>
+                </li>
+                <li class="mr-2" role="presentation">
+                    <button id="tab-deploy" class="tab-button inline-block p-3 rounded-t-lg border-b-2 border-transparent hover:border-gray-300 dark:hover:border-gray-600" aria-selected="false" type="button">
+                        <svg class="w-5 h-5 mr-1 inline-block" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M5.5 16a3.5 3.5 0 01-.369-6.98 4 4 0 117.753-1.977A4.5 4.5 0 1113.5 16h-8z"></path>
+                        </svg>
+                        Deploy
+                    </button>
+                </li>
+                <li role="presentation">
+                    <button id="tab-cost" class="tab-button inline-block p-3 rounded-t-lg border-b-2 border-transparent hover:border-gray-300 dark:hover:border-gray-600" aria-selected="false" type="button">
+                        <svg class="w-5 h-5 mr-1 inline-block" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z"></path>
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clip-rule="evenodd"></path>
+                        </svg>
+                        Cost
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="tab-container">
+            <!-- Generate Tab -->
+            <div id="content-generate" class="tab-content active">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 mb-6">
+                    <h2 class="text-xl font-semibold mb-4">Generate a New Project</h2>
+                    <form id="generate-form" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-gray-700 dark:text-gray-300 mb-1">Frontend Framework</label>
+                                <select id="frontend" class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 text-base">
+                                    <option value="react">React</option>
+                                    <option value="next">Next.js</option>
+                                    <option value="vue">Vue.js</option>
+                                    <option value="angular">Angular</option>
+                                    <option value="svelte">Svelte</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 dark:text-gray-300 mb-1">Backend Framework</label>
+                                <select id="backend" class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 text-base">
+                                    <option value="express">Node.js/Express</option>
+                                    <option value="nest">NestJS</option>
+                                    <option value="django">Django</option>
+                                    <option value="flask">Flask</option>
+                                    <option value="rails">Ruby on Rails</option>
+                                    <option value="fastapi">FastAPI</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 mb-1">Database</label>
+                            <select id="database" class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 text-base">
+                                <option value="mongodb">MongoDB</option>
+                                <option value="postgres">PostgreSQL</option>
+                                <option value="mysql">MySQL</option>
+                                <option value="sqlite">SQLite</option>
+                                <option value="firebase">Firebase</option>
+                                <option value="supabase">Supabase</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 mb-1">Features & Requirements</label>
+                            <textarea id="features" rows="5" class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 resize-none text-base" placeholder="Describe your app's features (e.g., user authentication, product catalog, payment integration)"></textarea>
+                        </div>
+                        <div>
+                            <button type="submit" class="w-full bg-primary hover:bg-primary-dark text-white font-medium py-3 px-4 rounded-md transition-colors duration-200">
+                                <svg class="inline-block w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                </svg>
+                                Generate Project
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="generated-output" class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 mb-6 hidden">
+                    <h2 class="text-xl font-semibold mb-4">Generated Project Structure</h2>
+                    <div id="generation-loading" class="py-8 text-center hidden">
+                        <div class="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+                        <p class="mt-2 text-gray-600 dark:text-gray-400">Generating your project...</p>
+                    </div>
+                    <div id="project-structure" class="markdown-content"></div>
+                    <div class="flex flex-wrap gap-3 mt-6">
+                        <button id="enable-live-edit" class="bg-primary hover:bg-primary-dark text-white font-medium py-2 px-4 rounded-md transition-colors duration-200">
+                            <svg class="inline-block w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                            </svg>
+                            Enable Live Editing
+                        </button>
+                        <button id="view-deployment" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-md transition-colors duration-200">
+                            <svg class="inline-block w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            Proceed to Deployment
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Edit Tab -->
+            <div id="content-edit" class="tab-content">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 mb-6">
+                    <h2 class="text-xl font-semibold mb-4">Live Edit Your Project</h2>
+                    <p class="mb-4 text-gray-600 dark:text-gray-400">Describe the changes you want to make to your project.</p>
+                    <form id="edit-form" class="space-y-4">
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 mb-1">Edit Request</label>
+                            <textarea id="edit-request" rows="5" class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 resize-none text-base" placeholder="Describe your changes (e.g., 'Add a dark mode toggle to the navbar', 'Change the database from MongoDB to PostgreSQL')"></textarea>
+                        </div>
+                        <div>
+                            <button type="submit" class="w-full bg-primary hover:bg-primary-dark text-white font-medium py-3 px-4 rounded-md transition-colors duration-200">
+                                <svg class="inline-block w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                                </svg>
+                                Apply Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="edit-output" class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 mb-6 hidden">
+                    <h2 class="text-xl font-semibold mb-4">Code Changes</h2>
+                    <div id="edit-loading" class="py-8 text-center hidden">
+                        <div class="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+                        <p class="mt-2 text-gray-600 dark:text-gray-400">Applying changes to your project...</p>
+                    </div>
+                    <div id="edit-changes" class="markdown-content"></div>
+                </div>
+            </div>
+
+            <!-- Deploy Tab -->
+            <div id="content-deploy" class="tab-content">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 mb-6">
+                    <h2 class="text-xl font-semibold mb-4">Deploy Your Project</h2>
+                    <form id="deploy-form" class="space-y-4">
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 mb-1">Deployment Platform</label>
+                            <select id="deploy-platform" class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 text-base">
+                                <option value="vercel">Vercel</option>
+                                <option value="netlify">Netlify</option>
+                                <option value="heroku">Heroku</option>
+                                <option value="aws">AWS</option>
+                                <option value="firebase">Firebase</option>
+                                <option value="gcp">Google Cloud</option>
+                                <option value="azure">Azure</option>
+                                <option value="digital-ocean">Digital Ocean</option>
+                            </select>
+                        </div>
+                        <div>
+                            <button type="submit" class="w-full bg-primary hover:bg-primary-dark text-white font-medium py-3 px-4 rounded-md transition-colors duration-200">
+                                <svg class="inline-block w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                Get Deployment Guide
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="deploy-output" class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 mb-6 hidden">
+                    <h2 class="text-xl font-semibold mb-4">Deployment Guide</h2>
+                    <div id="deploy-loading" class="py-8 text-center hidden">
+                        <div class="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+                        <p class="mt-2 text-gray-600 dark:text-gray-400">Generating deployment guide...</p>
+                    </div>
+                    <div id="deploy-guide" class="markdown-content"></div>
+                </div>
+            </div>
+
+            <!-- Cost Tab -->
+            <div id="content-cost" class="tab-content">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 mb-6">
+                    <h2 class="text-xl font-semibold mb-4">Cost Transparency</h2>
+                    <form id="cost-form" class="space-y-4">
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 mb-1">Estimate For</label>
+                            <select id="cost-platform" class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 text-base">
+                                <option value="vercel">Vercel</option>
+                                <option value="netlify">Netlify</option>
+                                <option value="heroku">Heroku</option>
+                                <option value="aws">AWS</option>
+                                <option value="firebase">Firebase</option>
+                                <option value="gcp">Google Cloud</option>
+                                <option value="azure">Azure</option>
+                                <option value="digital-ocean">Digital Ocean</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 mb-1">Expected Monthly Users</label>
+                            <select id="cost-users" class="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-md bg-white dark:bg-gray-800 text-base">
+                                <option value="small">Small (1-1,000 users)</option>
+                                <option value="medium">Medium (1,001-10,000 users)</option>
+                                <option value="large">Large (10,001-100,000 users)</option>
+                                <option value="enterprise">Enterprise (100,000+ users)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 dark:text-gray-300 mb-1">Additional Features</label>
+                            <div class="space-y-2 p-3 border border-gray-300 dark:border-gray-700 rounded-md">
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="feature-ml" class="w-4 h-4 text-primary rounded">
+                                    <span class="ml-2">Machine Learning / AI Features</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="feature-storage" class="w-4 h-4 text-primary rounded">
+                                    <span class="ml-2">Large File Storage (Images, Videos)</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="feature-realtime" class="w-4 h-4 text-primary rounded">
+                                    <span class="ml-2">Real-time Features (WebSockets)</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="feature-payments" class="w-4 h-4 text-primary rounded">
+                                    <span class="ml-2">Payment Processing</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div>
+                            <button type="submit" class="w-full bg-primary hover:bg-primary-dark text-white font-medium py-3 px-4 rounded-md transition-colors duration-200">
+                                <svg class="inline-block w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                                </svg>
+                                Calculate Cost Estimate
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="cost-output" class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 mb-6 hidden">
+                    <h2 class="text-xl font-semibold mb-4">Cost Estimate</h2>
+                    <div id="cost-loading" class="py-8 text-center hidden">
+                        <div class="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+                        <p class="mt-2 text-gray-600 dark:text-gray-400">Calculating cost estimate...</p>
+                    </div>
+                    <div id="cost-estimate" class="markdown-content"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Section -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 mt-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold">AI Assistant</h2>
+                <button id="toggle-chat" class="text-gray-500 hover:text-primary dark:text-gray-400 dark:hover:text-primary-light">
+                    <svg id="collapse-chat-icon" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M5 10a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z" clip-rule="evenodd"></path>
+                    </svg>
+                    <svg id="expand-chat-icon" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd"></path>
+                    </svg>
+                </button>
+            </div>
+            <div id="chat-content">
+                <div id="chat-messages" class="mb-4 max-h-64 overflow-y-auto space-y-3">
+                    <div class="p-3 bg-gray-100 dark:bg-gray-700 rounded-lg">
+                        <p class="text-gray-700 dark:text-gray-300">Welcome to Bekkinkol! Generate full-stack web apps, edit them live, and get deployment guides and cost estimates. Use the tabs above to get started, or ask me any questions!</p>
+                    </div>
+                </div>
+                <form id="chat-form" class="flex items-center">
+                    <input id="chat-input" type="text" class="flex-grow p-3 border border-gray-300 dark:border-gray-700 rounded-l-md bg-white dark:bg-gray-800 text-base" placeholder="Ask about your project or any feature...">
+                    <button type="submit" class="bg-primary hover:bg-primary-dark text-white font-medium p-3 rounded-r-md transition-colors duration-200">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Toast notification helper
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed top-4 right-4 bg-primary text-white px-6 py-3 rounded-lg shadow-lg z-50';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 3000);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Tab switching
+            const tabButtons = document.querySelectorAll('.tab-button');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const tabId = button.id.replace('tab-', 'content-');
+
+                    // Hide all tab contents
+                    tabContents.forEach(content => {
+                        content.classList.remove('active');
+                    });
+
+                    // Remove active state from all tab buttons
+                    tabButtons.forEach(btn => {
+                        btn.classList.remove('border-primary', 'text-primary');
+                        btn.classList.add('border-transparent', 'hover:border-gray-300', 'dark:hover:border-gray-600');
+                        btn.setAttribute('aria-selected', 'false');
+                    });
+
+                    // Show active tab content
+                    document.getElementById(tabId).classList.add('active');
+
+                    // Set active state on clicked tab button
+                    button.classList.remove('border-transparent', 'hover:border-gray-300', 'dark:hover:border-gray-600');
+                    button.classList.add('border-primary', 'text-primary');
+                    button.setAttribute('aria-selected', 'true');
+                });
+            });
+
+            // Dark mode toggle
+            const darkModeToggle = document.getElementById('darkModeToggle');
+            darkModeToggle.addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+            });
+
+            // Chat toggle
+            const toggleChat = document.getElementById('toggle-chat');
+            const chatContent = document.getElementById('chat-content');
+            const collapseIcon = document.getElementById('collapse-chat-icon');
+            const expandIcon = document.getElementById('expand-chat-icon');
+
+            toggleChat.addEventListener('click', () => {
+                chatContent.classList.toggle('hidden');
+                collapseIcon.classList.toggle('hidden');
+                expandIcon.classList.toggle('hidden');
+            });
+
+            // Form references
+            const generateForm = document.getElementById('generate-form');
+            const editForm = document.getElementById('edit-form');
+            const deployForm = document.getElementById('deploy-form');
+            const costForm = document.getElementById('cost-form');
+            const chatForm = document.getElementById('chat-form');
+
+            generateForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const frontend = document.getElementById('frontend').value;
+                const backend = document.getElementById('backend').value;
+                const database = document.getElementById('database').value;
+                const features = document.getElementById('features').value;
+
+                // Show loading indicator
+                document.getElementById('generation-loading').classList.remove('hidden');
+                document.getElementById('generated-output').classList.remove('hidden');
+                document.getElementById('project-structure').innerHTML = '';
+
+                try {
+                    const prompt = `@Claude-Sonnet-4 Create a new full-stack app using ${frontend} for the frontend and ${backend} for the backend with ${database} as the database. Include these features: ${features}.
+
+                    Please provide a detailed project structure with explanations for the key files and components. Include code snippets for the main files. Format your response with Markdown.`;
+
+                    window.Poe.registerHandler("project-generation", (result) => {
+                        const message = result.responses[0];
+                        if (message.status === "error") {
+                            document.getElementById('project-structure').innerHTML = '<div class="text-red-500">Error: ' + (message.statusText || "Failed to generate project") + '</div>';
+                            document.getElementById('generation-loading').classList.add('hidden');
+                        } else if (message.status === "incomplete") {
+                            document.getElementById('project-structure').innerHTML = marked.parse(message.content);
+                        } else if (message.status === "complete") {
+                            document.getElementById('project-structure').innerHTML = marked.parse(message.content);
+                            document.getElementById('generation-loading').classList.add('hidden');
+                            addToChatHistory("I generated a project based on your specifications. You can now enable live editing or proceed to deployment.", "assistant");
+                        }
+                    });
+
+                    await window.Poe.sendUserMessage(prompt, {
+                        handler: "project-generation",
+                        stream: true,
+                        openChat: false,
+                        parameters: {}
+                    });
+
+                    addToChatHistory("Generated a new " + frontend + " + " + backend + " project with " + database, "user");
+
+                } catch (error) {
+                    document.getElementById('project-structure').innerHTML = '<div class="text-red-500">Error: ' + (error.message || "Failed to generate project") + '</div>';
+                    document.getElementById('generation-loading').classList.add('hidden');
+                }
+            });
+
+            editForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const editRequest = document.getElementById('edit-request').value;
+
+                if (!editRequest.trim()) {
+                    showToast("Please describe the changes you want to make.");
+                    return;
+                }
+
+                // Show loading indicator
+                document.getElementById('edit-loading').classList.remove('hidden');
+                document.getElementById('edit-output').classList.remove('hidden');
+                document.getElementById('edit-changes').innerHTML = '';
+
+                try {
+                    const prompt = "@Claude-Sonnet-4 Change request for my web application: " + editRequest + "\n\nPlease provide the specific code changes needed to implement this request. Show both the original code and the modified code where applicable. Format your response with Markdown.";
+
+                    window.Poe.registerHandler("edit-handler", (result) => {
+                        const message = result.responses[0];
+                        if (message.status === "error") {
+                            document.getElementById('edit-changes').innerHTML = '<div class="text-red-500">Error: ' + (message.statusText || "Failed to process edit request") + '</div>';
+                            document.getElementById('edit-loading').classList.add('hidden');
+                        } else if (message.status === "incomplete") {
+                            document.getElementById('edit-changes').innerHTML = marked.parse(message.content);
+                        } else if (message.status === "complete") {
+                            document.getElementById('edit-changes').innerHTML = marked.parse(message.content);
+                            document.getElementById('edit-loading').classList.add('hidden');
+                            addToChatHistory("I've processed your edit request and shown the changes needed. Let me know if you need any clarification.", "assistant");
+                        }
+                    });
+
+                    await window.Poe.sendUserMessage(prompt, {
+                        handler: "edit-handler",
+                        stream: true,
+                        openChat: false,
+                        parameters: {}
+                    });
+
+                    addToChatHistory("Requested changes: " + editRequest, "user");
+
+                } catch (error) {
+                    document.getElementById('edit-changes').innerHTML = '<div class="text-red-500">Error: ' + (error.message || "Failed to process edit request") + '</div>';
+                    document.getElementById('edit-loading').classList.add('hidden');
+                }
+            });
+
+            deployForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const deployPlatform = document.getElementById('deploy-platform').value;
+
+                // Show loading indicator
+                document.getElementById('deploy-loading').classList.remove('hidden');
+                document.getElementById('deploy-output').classList.remove('hidden');
+                document.getElementById('deploy-guide').innerHTML = '';
+
+                try {
+                    const prompt = "@Claude-Sonnet-4 Create a comprehensive deployment guide for a full-stack web application on " + deployPlatform + ".\n\nInclude:\n1. Prerequisites and account setup\n2. Environment variables configuration\n3. Storage backend setup\n4. API keys and secrets management\n5. Deployment commands and CI/CD setup\n6. Scaling considerations\n7. Cost optimization tips\n\nFormat your response with Markdown and include links to official documentation.";
+
+                    window.Poe.registerHandler("deploy-guide-handler", (result) => {
+                        const message = result.responses[0];
+                        if (message.status === "error") {
+                            document.getElementById('deploy-guide').innerHTML = '<div class="text-red-500">Error: ' + (message.statusText || "Failed to generate deployment guide") + '</div>';
+                            document.getElementById('deploy-loading').classList.add('hidden');
+                        } else if (message.status === "incomplete") {
+                            document.getElementById('deploy-guide').innerHTML = marked.parse(message.content);
+                        } else if (message.status === "complete") {
+                            document.getElementById('deploy-guide').innerHTML = marked.parse(message.content);
+                            document.getElementById('deploy-loading').classList.add('hidden');
+                            addToChatHistory("I've created a comprehensive deployment guide for " + deployPlatform + ".", "assistant");
+                        }
+                    });
+
+                    await window.Poe.sendUserMessage(prompt, {
+                        handler: "deploy-guide-handler",
+                        stream: true,
+                        openChat: false,
+                        parameters: {}
+                    });
+
+                    addToChatHistory("Requested deployment guide for " + deployPlatform, "user");
+
+                } catch (error) {
+                    document.getElementById('deploy-guide').innerHTML = '<div class="text-red-500">Error: ' + (error.message || "Failed to generate deployment guide") + '</div>';
+                    document.getElementById('deploy-loading').classList.add('hidden');
+                }
+            });
+
+            costForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const costPlatform = document.getElementById('cost-platform').value;
+                const costUsers = document.getElementById('cost-users').value;
+                const featureML = document.getElementById('feature-ml').checked;
+                const featureStorage = document.getElementById('feature-storage').checked;
+                const featureRealtime = document.getElementById('feature-realtime').checked;
+                const featurePayments = document.getElementById('feature-payments').checked;
+
+                const features = [];
+                if (featureML) features.push("Machine Learning / AI Features");
+                if (featureStorage) features.push("Large File Storage (Images, Videos)");
+                if (featureRealtime) features.push("Real-time Features (WebSockets)");
+                if (featurePayments) features.push("Payment Processing");
+
+                // Show loading indicator
+                document.getElementById('cost-loading').classList.remove('hidden');
+                document.getElementById('cost-output').classList.remove('hidden');
+                document.getElementById('cost-estimate').innerHTML = '';
+
+                try {
+                    const prompt = "@Claude-Sonnet-4 Provide a detailed cost analysis for a full-stack web application on " + costPlatform + " with " + costUsers + " monthly users.\n\n" + (features.length ? "Additional features: " + features.join(", ") + "\n\n" : "") + "Include cost breakdown for:\n1. Hosting and compute resources\n2. Database costs\n3. Storage costs\n4. Data transfer and CDN costs\n5. Third-party service costs\n6. Cost optimization strategies\n7. Scaling considerations\n\nProvide monthly estimates for different usage patterns and optimization tips.";
+
+                    window.Poe.registerHandler("cost-estimate-handler", (result) => {
+                        const message = result.responses[0];
+                        if (message.status === "error") {
+                            document.getElementById('cost-estimate').innerHTML = '<div class="text-red-500">Error: ' + (message.statusText || "Failed to generate cost estimate") + '</div>';
+                            document.getElementById('cost-loading').classList.add('hidden');
+                        } else if (message.status === "incomplete") {
+                            document.getElementById('cost-estimate').innerHTML = marked.parse(message.content);
+                        } else if (message.status === "complete") {
+                            document.getElementById('cost-estimate').innerHTML = marked.parse(message.content);
+                            document.getElementById('cost-loading').classList.add('hidden');
+                            addToChatHistory("I've prepared a comprehensive cost analysis for " + costPlatform + ".", "assistant");
+                        }
+                    });
+
+                    await window.Poe.sendUserMessage(prompt, {
+                        handler: "cost-estimate-handler",
+                        stream: true,
+                        openChat: false,
+                        parameters: {}
+                    });
+
+                    addToChatHistory("Requested cost estimate for " + costPlatform + " with " + costUsers + " users", "user");
+
+                } catch (error) {
+                    document.getElementById('cost-estimate').innerHTML = '<div class="text-red-500">Error: ' + (error.message || "Failed to generate cost estimate") + '</div>';
+                    document.getElementById('cost-loading').classList.add('hidden');
+                }
+            });
+
+            chatForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const chatInput = document.getElementById('chat-input');
+                const message = chatInput.value.trim();
+
+                if (!message) return;
+
+                addToChatHistory(message, "user");
+                chatInput.value = "";
+
+                const loadingId = "loading-" + Date.now();
+                addLoadingMessage(loadingId);
+
+                try {
+                    const handlerId = "chat-handler-" + Date.now();
+                    window.Poe.registerHandler(handlerId, (result) => {
+                        const msg = result.responses[0];
+                        if (msg.status === "error") {
+                            removeLoadingMessage(loadingId);
+                            addToChatHistory("Error: " + (msg.statusText || "Failed to get response"), "assistant", "text-red-500");
+                        } else if (msg.status === "complete") {
+                            removeLoadingMessage(loadingId);
+                            addToChatHistory(msg.content, "assistant");
+                        }
+                    });
+
+                    await window.Poe.sendUserMessage("@Claude-Sonnet-4 " + message, {
+                        handler: handlerId,
+                        stream: false,
+                        openChat: false,
+                        parameters: {}
+                    });
+                } catch (error) {
+                    removeLoadingMessage(loadingId);
+                    addToChatHistory("Error: " + (error.message || "Failed to send message"), "assistant", "text-red-500");
+                }
+            });
+
+            // Button event listeners
+            document.getElementById('enable-live-edit').addEventListener('click', () => {
+                document.getElementById('tab-edit').click();
+                addToChatHistory("I've switched to the Live Edit tab for you. Describe the changes you'd like to make to your project.", "assistant");
+            });
+
+            document.getElementById('view-deployment').addEventListener('click', () => {
+                document.getElementById('tab-deploy').click();
+                addToChatHistory("I've switched to the Deployment tab. Choose your platform and generate a deployment guide.", "assistant");
+            });
+
+            // Helper functions for chat
+            function addToChatHistory(message, sender, extraClass) {
+                extraClass = extraClass || "";
+                const chatMessages = document.getElementById('chat-messages');
+                const messageDiv = document.createElement('div');
+
+                messageDiv.className = "p-3 " + extraClass + " " + (sender === 'user' ? 'bg-primary bg-opacity-10 ml-12' : 'bg-gray-100 dark:bg-gray-700 mr-12') + " rounded-lg";
+
+                if (sender === 'assistant') {
+                    messageDiv.innerHTML = marked.parse(message);
+                } else {
+                    messageDiv.textContent = message;
+                }
+
+                chatMessages.appendChild(messageDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            function addLoadingMessage(id) {
+                const chatMessages = document.getElementById('chat-messages');
+                const loadingDiv = document.createElement('div');
+
+                loadingDiv.id = id;
+                loadingDiv.className = 'p-3 bg-gray-100 dark:bg-gray-700 mr-12 rounded-lg flex items-center';
+                loadingDiv.innerHTML = '<div class="inline-block animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-primary mr-2"></div><span>Thinking...</span>';
+
+                chatMessages.appendChild(loadingDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            function removeLoadingMessage(id) {
+                const loadingDiv = document.getElementById(id);
+                if (loadingDiv) {
+                    loadingDiv.remove();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
+
+
+```
+im trying to copy my code from poe tools Ive built and put them in repos because theyre all using deprecated models so virtually no use there but still very valuable here because i can change to model in the code without paing usage until necessary per project or whatever... heres the code for this repo i need it put into files. This is Bekkinkol..
+index.html, the bot instructions into system-prompt.md, the model name into notes.md → tick the box in SALVAGE-CHECKLIST.md
